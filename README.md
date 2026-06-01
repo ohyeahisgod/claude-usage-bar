@@ -1,6 +1,8 @@
 # Claude Usage Bar
 
 A small native macOS menu bar app that shows your Claude usage locally.
+The menu bar stays compact with an icon only; click it to see 5-hour and weekly
+usage progress bars, reset times, refresh, and open-page controls.
 
 It runs two local pieces:
 

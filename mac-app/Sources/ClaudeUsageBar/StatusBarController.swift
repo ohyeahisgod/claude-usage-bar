@@ -88,14 +88,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(NSMenuItem.separator())
 
         if let usage = latest, usage.ok {
-            menu.addItem(valueItem("5-hour window", value: remaining(usage.session_left)))
-            menu.addItem(valueItem("Resets", value: resetSummary(in: usage.session_reset_in, at: usage.session_reset_at)))
+            menu.addItem(progressItem(
+                "5-hour window",
+                percent: usage.session_left,
+                detail: "Resets: \(resetSummary(in: usage.session_reset_in, at: usage.session_reset_at))"
+            ))
             menu.addItem(NSMenuItem.separator())
 
-            menu.addItem(valueItem("Weekly window", value: remaining(usage.week_left)))
-            if let reset = usage.week_reset_in, !reset.isEmpty {
-                menu.addItem(valueItem("Resets", value: reset))
-            }
+            menu.addItem(progressItem(
+                "Weekly window",
+                percent: usage.week_left,
+                detail: usage.week_reset_in.map { "Resets: \($0)" }
+            ))
             if let plan = usage.plan_type, !plan.isEmpty {
                 menu.addItem(valueItem("Plan", value: plan))
             }
@@ -138,15 +142,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         return item
     }
 
+    private func progressItem(_ label: String, percent: Int?, detail: String?) -> NSMenuItem {
+        let item = NSMenuItem()
+        item.view = UsageProgressRow(label: label, percent: percent, detail: detail)
+        item.isEnabled = true
+        return item
+    }
+
     private func disabledItem(_ title: String) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
         return item
-    }
-
-    private func remaining(_ percent: Int?) -> String {
-        guard let percent else { return "--" }
-        return "\(percent)% remaining"
     }
 
     private func resetSummary(in resetIn: String?, at resetAt: String?) -> String {
@@ -241,5 +247,106 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         isMenuOpen = false
+    }
+}
+
+private enum MenuLayout {
+    static let width: CGFloat = 270
+    static let leading: CGFloat = 16
+    static let trailing: CGFloat = 16
+}
+
+private final class UsageProgressRow: NSView {
+    init(label: String, percent: Int?, detail: String?) {
+        super.init(frame: NSRect(x: 0, y: 0, width: MenuLayout.width, height: 56))
+
+        let fontSize = NSFont.menuFont(ofSize: 0).pointSize
+
+        let labelField = NSTextField(labelWithString: label)
+        labelField.font = NSFont.systemFont(ofSize: fontSize, weight: .medium)
+        labelField.textColor = NSColor.labelColor
+        labelField.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(labelField)
+
+        let valueField = NSTextField(labelWithString: percent.map { "\($0)%" } ?? "--")
+        valueField.font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .semibold)
+        valueField.textColor = UsageProgressLine.color(for: percent)
+        valueField.alignment = .right
+        valueField.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(valueField)
+
+        let line = UsageProgressLine(percent: percent)
+        line.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(line)
+
+        let detailField = NSTextField(labelWithString: detail ?? "Resets: --")
+        detailField.font = NSFont.systemFont(ofSize: fontSize - 1, weight: .regular)
+        detailField.textColor = NSColor.secondaryLabelColor
+        detailField.lineBreakMode = .byTruncatingTail
+        detailField.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(detailField)
+
+        NSLayoutConstraint.activate([
+            labelField.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MenuLayout.leading),
+            labelField.topAnchor.constraint(equalTo: topAnchor, constant: 5),
+
+            valueField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -MenuLayout.trailing),
+            valueField.centerYAnchor.constraint(equalTo: labelField.centerYAnchor),
+            valueField.leadingAnchor.constraint(greaterThanOrEqualTo: labelField.trailingAnchor, constant: 12),
+
+            line.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MenuLayout.leading),
+            line.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -MenuLayout.trailing),
+            line.topAnchor.constraint(equalTo: labelField.bottomAnchor, constant: 7),
+            line.heightAnchor.constraint(equalToConstant: 5),
+
+            detailField.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MenuLayout.leading),
+            detailField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -MenuLayout.trailing),
+            detailField.topAnchor.constraint(equalTo: line.bottomAnchor, constant: 6),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+}
+
+private final class UsageProgressLine: NSView {
+    private let percent: Int?
+
+    init(percent: Int?) {
+        self.percent = percent
+        super.init(frame: .zero)
+        wantsLayer = true
+    }
+
+    required init?(coder: NSCoder) {
+        self.percent = nil
+        super.init(coder: coder)
+        wantsLayer = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+
+        let radius = bounds.height / 2
+        let track = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
+        NSColor.labelColor.withAlphaComponent(0.14).setFill()
+        track.fill()
+
+        guard let percent else { return }
+
+        let clamped = max(0, min(100, CGFloat(percent)))
+        let fillWidth = max(bounds.height, bounds.width * clamped / 100)
+        let fillRect = NSRect(x: bounds.minX, y: bounds.minY, width: fillWidth, height: bounds.height)
+        let fill = NSBezierPath(roundedRect: fillRect, xRadius: radius, yRadius: radius)
+        Self.color(for: percent).withAlphaComponent(0.86).setFill()
+        fill.fill()
+    }
+
+    static func color(for leftPercent: Int?) -> NSColor {
+        guard let leftPercent else { return .secondaryLabelColor }
+        if leftPercent < 10 { return .systemRed }
+        if leftPercent < 30 { return .systemYellow }
+        return .labelColor
     }
 }
