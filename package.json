@@ -1,0 +1,21 @@
+{
+  "name": "claude-usage-bar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Claude usage API and native macOS menu bar app",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "login": "node server/login.js",
+    "scrape:once": "node server/scrape-once.js",
+    "dev": "node --watch server/index.js",
+    "test": "node test/parser.test.js",
+    "check:public": "node scripts/check-public.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "puppeteer": "^23.0.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}

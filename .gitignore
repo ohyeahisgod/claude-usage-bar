@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+logs/
+server/.cache/
+server/cache.json
+server/last-page.html
+server/user-data/
+mac-app/.build/
+mac-app/build/
+mac-app/*.app
+*.log
