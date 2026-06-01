@@ -20,21 +20,3 @@ struct Usage: Codable, Equatable {
     var source: String?
     var error: String?
 }
-
-/// Severity tiers that drive the text colour in the menu bar.
-///  - session_left >= 30  → normal (system colour, adapts to dark/light)
-///  - session_left <  30  → warning (yellow)
-///  - session_left <  10  → critical (red)
-enum UsageSeverity {
-    case unknown
-    case normal
-    case warning
-    case critical
-
-    static func from(_ sessionLeft: Int?) -> UsageSeverity {
-        guard let left = sessionLeft else { return .unknown }
-        if left < 10 { return .critical }
-        if left < 30 { return .warning }
-        return .normal
-    }
-}

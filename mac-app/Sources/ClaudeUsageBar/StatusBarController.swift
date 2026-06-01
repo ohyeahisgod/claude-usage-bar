@@ -19,9 +19,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         super.init()
 
         if let button = statusItem.button {
-            button.attributedTitle = TitleFormatter.fallback()
             button.image = UsageIconRenderer.image(from: nil)
-            button.imagePosition = .imageLeft
+            button.attributedTitle = NSAttributedString(string: "")
+            button.imagePosition = .imageOnly
             button.toolTip = UsageIconRenderer.tooltip(from: nil)
         }
 
@@ -71,13 +71,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func render() {
         guard let button = statusItem.button else { return }
 
-        if let latest, latest.ok {
-            button.attributedTitle = TitleFormatter.title(from: latest)
-        } else {
-            button.attributedTitle = TitleFormatter.fallback()
-        }
         button.image = UsageIconRenderer.image(from: latest)
-        button.imagePosition = .imageLeft
+        button.attributedTitle = NSAttributedString(string: "")
+        button.imagePosition = .imageOnly
         button.toolTip = UsageIconRenderer.tooltip(from: latest)
 
         if isMenuOpen {
